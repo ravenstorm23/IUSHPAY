@@ -31,7 +31,8 @@ export default function QRDisplay({ userId }: Props) {
       const data = await generateQR(userId);
       setState({ status: 'ready', token: data.token, expiresAt: Date.now() + 60_000 });
       setSecondsLeft(60);
-    } catch {
+    } catch (err: any) {
+      console.log('QR Display error:', err?.message, err?.response?.status);
       setState({ status: 'error', message: 'No se pudo generar el QR. Intenta de nuevo.' });
     }
   }, [userId]);

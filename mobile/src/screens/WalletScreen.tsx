@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  TextInput, ScrollView, ActivityIndicator,
+  TextInput, ScrollView, ActivityIndicator, Alert, Linking,
 } from 'react-native';
+import { rechargeWallet, getBalance } from '../api/authApi';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSessionStore } from '../store/useSessionStore';
 import { colors, spacing, fontSize, radius } from '../theme';
@@ -38,14 +39,33 @@ export default function WalletScreen({ onBack }: Props) {
   const handleRecharge = async () => {
     if (!finalAmount || finalAmount <= 0) return;
     setLoading(true);
-    await new Promise(r => setTimeout(r, 1000));
-    setBalance((balance ?? 0) + finalAmount);
-    setLoading(false);
-    setSuccess(true);
-    setTimeout(() => {
-      setSuccess(false);
-      onBack();
-    }, 1500);
+    try {
+      const response = await rechargeWallet(finalAmount);
+      console.log('Recharge response:', response);
+
+      // Extraer URL de PSE de la respuesta
+      const urlMatch = response.match(/URL:\s*(https?:\/\/\S+)/);
+      if (urlMatch) {
+        const pseUrl = urlMatch[1];
+        // Abrir URL de PSE en el navegador
+        await Linking.openURL(pseUrl);
+      }
+
+      // Actualizar saldo
+      const newBalance = await getBalance();
+      setBalance(newBalance);
+
+      setSuccess(true);
+      setTimeout(() => {
+        setSuccess(false);
+        onBack();
+      }, 2000);
+    } catch (err: any) {
+      console.log('Recharge error:', err?.message);
+      Alert.alert('Error', 'No se pudo procesar la recarga. Intenta de nuevo.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -168,12 +188,12 @@ const styles = StyleSheet.create({
   backText: {
     color: colors.purpleLight,
     fontSize: fontSize.md,
-    fontWeight: '600',
+    fontFamily: 'Poppins_600SemiBold',
   },
   title: {
     color: colors.textPrimary,
     fontSize: fontSize.xl,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
   },
   currentBalance: {
     backgroundColor: colors.bgCard,
@@ -188,16 +208,17 @@ const styles = StyleSheet.create({
   currentLabel: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
+    fontFamily: 'Poppins_400Regular',
   },
   currentAmount: {
     color: colors.textPrimary,
     fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
   },
   sectionLabel: {
     color: colors.textMuted,
     fontSize: fontSize.xs,
-    fontWeight: '600',
+    fontFamily: 'Poppins_600SemiBold',
     letterSpacing: 1,
   },
   paymentMethod: {
@@ -220,17 +241,18 @@ const styles = StyleSheet.create({
   },
   paymentIconText: {
     color: '#FFFFFF',
-    fontWeight: '900',
+    fontFamily: 'Poppins_900Black',
     fontSize: fontSize.xs,
   },
   paymentName: {
     color: colors.textPrimary,
     fontSize: fontSize.md,
-    fontWeight: '600',
+    fontFamily: 'Poppins_600SemiBold',
   },
   paymentSub: {
     color: colors.textSecondary,
     fontSize: fontSize.xs,
+    fontFamily: 'Poppins_400Regular',
   },
   amountsGrid: {
     flexDirection: 'row',
@@ -256,13 +278,13 @@ const styles = StyleSheet.create({
   popularTag: {
     color: 'rgba(255,255,255,0.7)',
     fontSize: fontSize.xs,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     letterSpacing: 1,
   },
   amountText: {
     color: '#FFFFFF',
-    fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontSize: fontSize.md,
+    fontFamily: 'Poppins_700Bold',
   },
   amountTextSelected: {
     color: '#FFFFFF',
@@ -280,12 +302,13 @@ const styles = StyleSheet.create({
   currencySymbol: {
     color: colors.textSecondary,
     fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
   },
   customTextInput: {
     flex: 1,
     color: colors.textPrimary,
     fontSize: fontSize.lg,
+    fontFamily: 'Poppins_400Regular',
   },
   instantBanner: {
     backgroundColor: colors.purpleDark,
@@ -297,11 +320,12 @@ const styles = StyleSheet.create({
   instantTitle: {
     color: '#FFFFFF',
     fontSize: fontSize.md,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
   },
   instantSub: {
     color: 'rgba(255,255,255,0.7)',
     fontSize: fontSize.sm,
+    fontFamily: 'Poppins_400Regular',
   },
   confirmBtn: {
     backgroundColor: colors.purple,
@@ -315,7 +339,7 @@ const styles = StyleSheet.create({
   confirmText: {
     color: '#FFFFFF',
     fontSize: fontSize.md,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     letterSpacing: 1,
   },
 });

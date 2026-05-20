@@ -4,7 +4,10 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSessionStore } from '../store/useSessionStore';
+import { getHistory, getBalance } from '../api/authApi';
 import { colors, spacing, fontSize, radius } from '../theme';
+import { useEffect, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 interface Props {
   onNavigateToQR: () => void;
@@ -13,8 +16,20 @@ interface Props {
 }
 
 export default function DashboardScreen({ onNavigateToQR, onNavigateToWallet, onNavigateToHistory }: Props) {
-  const { userName, balance } = useSessionStore();
+  const { userName, balance, setBalance } = useSessionStore();
   const insets = useSafeAreaInsets();
+  const [lastTransaction, setLastTransaction] = useState<any>(null);
+
+  useEffect(() => {
+    // Recargar saldo y actividad reciente cada vez que se monta el dashboard
+    getBalance().then(balance => {
+      setBalance(balance);
+    }).catch(() => { });
+
+    getHistory().then(data => {
+      if (data && data.length > 0) setLastTransaction(data[0]);
+    }).catch(() => { });
+  }, []);
 
   const balanceFormatted = (balance ?? 0).toLocaleString('es-CO', {
     style: 'currency',
@@ -57,23 +72,34 @@ export default function DashboardScreen({ onNavigateToQR, onNavigateToWallet, on
               </View>
             </View>
             <TouchableOpacity style={styles.qrBtn} onPress={onNavigateToQR}>
-              <Text style={styles.qrBtnText}>QR</Text>
+              <Ionicons name="qr-code" size={22} color={colors.textPrimary} />
             </TouchableOpacity>
           </View>
 
           <View style={styles.divider} />
 
           <Text style={styles.activityLabel}>ACTIVIDAD RECIENTE</Text>
-          <View style={styles.activityRow}>
-            <View style={styles.activityIcon}>
-              <Text style={{ color: colors.purple, fontWeight: '700' }}>P</Text>
+          {lastTransaction ? (
+            <View style={styles.activityRow}>
+              <View style={styles.activityIcon}>
+                <Text style={{ color: colors.primary, fontWeight: '700' }}>
+                  {lastTransaction.type === 'Credit' ? '+' : 'P'}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.activityTitle}>
+                  {lastTransaction.type === 'Credit' ? 'Recarga Billetera' : 'Cobro Parqueadero'}
+                </Text>
+                <Text style={styles.activitySub}>{lastTransaction.status}</Text>
+              </View>
+              <Text style={[styles.activityAmount, { color: lastTransaction.type === 'Credit' ? colors.success : colors.error }]}>
+                {lastTransaction.type === 'Credit' ? '+' : '-'}
+                {lastTransaction.amount.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 })}
+              </Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.activityTitle}>Garaje Norte - Entrada</Text>
-              <Text style={styles.activitySub}>Hoy</Text>
-            </View>
-            <Text style={styles.activityAmount}>-$4.000</Text>
-          </View>
+          ) : (
+            <Text style={styles.activitySub}>Sin actividad reciente</Text>
+          )}
         </View>
 
         <View style={styles.quickRow}>
@@ -125,29 +151,31 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     fontSize: fontSize.md,
   },
   headerLabel: {
     color: 'rgba(255,255,255,0.7)',
     fontSize: fontSize.xs,
     letterSpacing: 1,
+    fontFamily: 'Poppins_400Regular',
   },
   headerName: {
     color: '#FFFFFF',
     fontSize: fontSize.md,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
   },
   balanceLabel: {
     color: 'rgba(255,255,255,0.7)',
     fontSize: fontSize.xs,
     letterSpacing: 2,
     textAlign: 'center',
+    fontFamily: 'Poppins_400Regular',
   },
   balanceAmount: {
     color: '#FFFFFF',
     fontSize: 42,
-    fontWeight: '900',
+    fontFamily: 'Poppins_900Black',
     textAlign: 'center',
   },
   topUpBtn: {
@@ -162,7 +190,7 @@ const styles = StyleSheet.create({
   topUpText: {
     color: '#FFFFFF',
     fontSize: fontSize.xs,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     letterSpacing: 1,
   },
   scroll: {
@@ -182,7 +210,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     color: '#111827',
   },
   grantedRow: {
@@ -200,7 +228,7 @@ const styles = StyleSheet.create({
   grantedText: {
     color: colors.success,
     fontSize: fontSize.xs,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     letterSpacing: 1,
   },
   qrBtn: {
@@ -214,17 +242,17 @@ const styles = StyleSheet.create({
   qrBtnText: {
     color: '#FFFFFF',
     fontSize: fontSize.sm,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
   },
   divider: {
     height: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#e6e5e5',
   },
   activityLabel: {
     color: '#9CA3AF',
     fontSize: fontSize.xs,
     letterSpacing: 1,
-    fontWeight: '600',
+    fontFamily: 'Poppins_600SemiBold',
   },
   activityRow: {
     flexDirection: 'row',
@@ -241,16 +269,17 @@ const styles = StyleSheet.create({
   },
   activityTitle: {
     fontSize: fontSize.sm,
-    fontWeight: '600',
+    fontFamily: 'Poppins_600SemiBold',
     color: '#111827',
   },
   activitySub: {
     fontSize: fontSize.xs,
     color: '#9CA3AF',
+    fontFamily: 'Poppins_400Regular',
   },
   activityAmount: {
     fontSize: fontSize.sm,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     color: colors.error,
   },
   quickRow: {
@@ -268,11 +297,11 @@ const styles = StyleSheet.create({
   quickIcon: {
     fontSize: 28,
     color: colors.purple,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
   },
   quickLabel: {
     fontSize: fontSize.sm,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     color: '#111827',
   },
   banner: {
@@ -282,14 +311,15 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   bannerTag: {
-    color: colors.purpleLight,
-    fontSize: fontSize.xs,
-    fontWeight: '700',
+    color: colors.primaryLight,
+    fontSize: fontSize.md,
+    fontFamily: 'Poppins_700Bold',
     letterSpacing: 1,
   },
   bannerText: {
     color: '#FFFFFF',
     fontSize: fontSize.sm,
     lineHeight: 20,
+    fontFamily: 'Poppins_400Regular',
   },
 });

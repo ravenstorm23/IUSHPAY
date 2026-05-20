@@ -3,7 +3,6 @@ import {
     View, Text, TextInput, TouchableOpacity,
     StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSessionStore } from '../store/useSessionStore';
 import { colors, spacing, fontSize, radius } from '../theme';
@@ -19,49 +18,66 @@ export default function RegisterScreen({ onRegisterSuccess, onBack }: Props) {
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
     const [institutionalCode, setInstitutionalCode] = useState('');
-    const [carnetNumber, setCarnetNumber] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [success, setSuccess] = useState(false);
     const { setSession, setBalance } = useSessionStore();
 
     const handleRegister = async () => {
-        if (!fullName || !email || !institutionalCode || !carnetNumber || !password || !confirmPassword) {
+        if (!fullName || !email || !institutionalCode || !password || !confirmPassword) {
             setError('Todos los campos son obligatorios');
             return;
         }
         if (password !== confirmPassword) {
-            setError('Las contraseñas no coinciden');
+            setError('Las contrasenas no coinciden');
             return;
         }
         setLoading(true);
         setError('');
         try {
-            // Registrar usuario
-            await axios.post('https://iushpay.onrender.com/api/auth/register', {
-                institutionalCode,
-                fullName,
-                email,
-                password,
-                carnetNumber,
-            });
+            for (let attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    await axios.post('https://iushpay.onrender.com/api/auth/register', {
+                        institutionalCode,
+                        fullName,
+                        email,
+                        password,
+                    }, { timeout: 15000 });
+                    break;
+                } catch (regErr: any) {
+                    const status = regErr?.response?.status;
+                    if (status === 400 || status === 409) throw regErr;
+                    if (attempt < 3) await new Promise(r => setTimeout(r, 2000));
+                    else throw regErr;
+                }
+            }
 
-            // Login automático después del registro
-            const data = await login(email, password);
-            setSession(data.userId, data.fullName, data.email, data.token, data.role);
+            // Registro exitoso — limpiar campos y mostrar mensaje
+            setSuccess(true);
+            setFullName('');
+            setEmail('');
+            setInstitutionalCode('');
+            setPassword('');
+            setConfirmPassword('');
 
-            const { getWallet } = await import('../api/authApi');
-            const wallet = await getWallet(data.userId);
-            setBalance(wallet.balance);
+            // Navegar al login después de 2 segundos
+            setTimeout(() => {
+                onBack();
+            }, 2000);
 
-            onRegisterSuccess();
         } catch (err: any) {
-            const message = err?.response?.data?.message ?? err?.response?.data ?? '';
-            if (message) {
-                setError(String(message));
+            const status = err?.response?.status;
+            const msg = err?.response?.data?.message ?? err?.response?.data ?? '';
+            if (err?.message === 'Network Error' || err?.code === 'ERR_NETWORK') {
+                setError('El servidor esta iniciando. Espera unos segundos e intenta de nuevo.');
+            } else if (status === 400 || status === 409 || String(msg).toLowerCase().includes('exist')) {
+                setError('Ya existe una cuenta con ese email.');
+            } else if (msg) {
+                setError(String(msg));
             } else {
                 setError('Error al registrarse. Intenta de nuevo.');
             }
@@ -81,7 +97,6 @@ export default function RegisterScreen({ onRegisterSuccess, onBack }: Props) {
                     contentContainerStyle={styles.scrollContent}
                     keyboardShouldPersistTaps="handled"
                 >
-                    {/* Header */}
                     <View style={styles.header}>
                         <View style={styles.logo}>
                             <Text style={styles.logoText}>P</Text>
@@ -90,7 +105,6 @@ export default function RegisterScreen({ onRegisterSuccess, onBack }: Props) {
                         <Text style={styles.appSub}>CAMPUS ACCESS</Text>
                     </View>
 
-                    {/* Formulario */}
                     <View style={styles.form}>
                         <Text style={styles.formTitle}>Crear cuenta</Text>
 
@@ -102,16 +116,14 @@ export default function RegisterScreen({ onRegisterSuccess, onBack }: Props) {
                             onChangeText={setFullName}
                             autoCapitalize="words"
                         />
-
                         <TextInput
                             style={styles.input}
-                            placeholder="Código institucional"
+                            placeholder="Codigo institucional"
                             placeholderTextColor={colors.textMuted}
                             value={institutionalCode}
                             onChangeText={setInstitutionalCode}
                             autoCapitalize="none"
                         />
-
                         <TextInput
                             style={styles.input}
                             placeholder="Email institucional"
@@ -122,15 +134,6 @@ export default function RegisterScreen({ onRegisterSuccess, onBack }: Props) {
                             autoCapitalize="none"
                             autoComplete="off"
                         />
-
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Número de carnet"
-                            placeholderTextColor={colors.textMuted}
-                            value={carnetNumber}
-                            onChangeText={setCarnetNumber}
-                            autoCapitalize="none"
-                        />
                         <View style={styles.inputRow}>
                             <TextInput
                                 style={styles.inputFlex}
@@ -140,14 +143,11 @@ export default function RegisterScreen({ onRegisterSuccess, onBack }: Props) {
                                 onChangeText={setPassword}
                                 secureTextEntry={!showPassword}
                             />
-                            <TouchableOpacity
-                                style={styles.eyeBtn}
-                                onPress={() => setShowPassword(!showPassword)}
-                            >
+                            <TouchableOpacity style={styles.eyeBtn} onPress={() => setShowPassword(!showPassword)}>
                                 <Text style={styles.eyeText}>{showPassword ? 'OCULTAR' : 'VER'}</Text>
                             </TouchableOpacity>
                         </View>
-                        
+
                         <View style={styles.inputRow}>
                             <TextInput
                                 style={styles.inputFlex}
@@ -157,16 +157,17 @@ export default function RegisterScreen({ onRegisterSuccess, onBack }: Props) {
                                 onChangeText={setConfirmPassword}
                                 secureTextEntry={!showConfirmPassword}
                             />
-                            <TouchableOpacity
-                                style={styles.eyeBtn}
-                                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                            >
+                            <TouchableOpacity style={styles.eyeBtn} onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
                                 <Text style={styles.eyeText}>{showConfirmPassword ? 'OCULTAR' : 'VER'}</Text>
                             </TouchableOpacity>
                         </View>
 
                         {error !== '' && (
                             <Text style={styles.errorText}>{error}</Text>
+                        )}
+
+                        {success && (
+                            <Text style={styles.successText}>Usuario creado exitosamente</Text>
                         )}
 
                         <TouchableOpacity
@@ -197,6 +198,9 @@ const styles = StyleSheet.create({
     },
     container: {
         flex: 1,
+    },
+    scrollContent: {
+        flexGrow: 1,
     },
     header: {
         backgroundColor: colors.bgDark,
@@ -257,36 +261,6 @@ const styles = StyleSheet.create({
         color: colors.textPrimary,
         backgroundColor: colors.bgDark,
     },
-    errorText: {
-        color: colors.error,
-        fontSize: fontSize.sm,
-        textAlign: 'center',
-    },
-    button: {
-        backgroundColor: colors.primary,
-        borderRadius: radius.full,
-        padding: spacing.md,
-        alignItems: 'center',
-        marginTop: spacing.sm,
-    },
-    buttonDisabled: {
-        opacity: 0.6,
-    },
-    buttonText: {
-        color: '#FFFFFF',
-        fontSize: fontSize.md,
-        fontWeight: '700',
-        letterSpacing: 1,
-    },
-    backText: {
-        color: colors.primaryLight,
-        fontSize: fontSize.sm,
-        textAlign: 'center',
-        marginTop: spacing.sm,
-    },
-    scrollContent: {
-        flexGrow: 1,
-    },
     inputRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -309,5 +283,38 @@ const styles = StyleSheet.create({
         fontSize: fontSize.xs,
         color: colors.textSecondary,
         fontWeight: '700',
+    },
+    errorText: {
+        color: colors.error,
+        fontSize: fontSize.sm,
+        textAlign: 'center',
+    },
+    successText: {
+        color: colors.success,
+        fontSize: fontSize.sm,
+        textAlign: 'center',
+        fontWeight: '700',
+    },
+    button: {
+        backgroundColor: colors.primary,
+        borderRadius: radius.full,
+        padding: spacing.md,
+        alignItems: 'center',
+        marginTop: spacing.sm,
+    },
+    buttonDisabled: {
+        opacity: 0.6,
+    },
+    buttonText: {
+        color: '#FFFFFF',
+        fontSize: fontSize.md,
+        fontWeight: '700',
+        letterSpacing: 1,
+    },
+    backText: {
+        color: colors.primaryLight,
+        fontSize: fontSize.sm,
+        textAlign: 'center',
+        marginTop: spacing.sm,
     },
 });

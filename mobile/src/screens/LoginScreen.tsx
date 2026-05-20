@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { login, getWallet } from '../api/authApi';
 import { useSessionStore } from '../store/useSessionStore';
 import { colors, spacing, radius, fontSize } from '../theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 interface Props {
   onLoginSuccess: () => void;
@@ -66,7 +67,7 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToRegister }: Pr
           <View style={styles.logo}>
             <Text style={styles.logoText}>P</Text>
           </View>
-          <Text style={styles.appName}>IUSHPAY</Text>
+          <Text style={styles.appName}>IUSHPay</Text>
           <Text style={styles.appSub}>CAMPUS ACCESS</Text>
         </View>
 
@@ -96,9 +97,11 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToRegister }: Pr
               style={styles.eyeBtn}
               onPress={() => setShowPassword(!showPassword)}
             >
-              <Text style={styles.eyeText}>
-                {showPassword ? 'OCULTAR' : 'VER'}
-              </Text>
+              <Ionicons
+                name={showPassword ? 'eye-off' : 'eye'}
+                size={20}
+                color={colors.textMuted}
+              />
             </TouchableOpacity>
           </View>
 
@@ -118,7 +121,7 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToRegister }: Pr
           </TouchableOpacity>
 
           <TouchableOpacity>
-            <Text style={styles.forgotText}>Olvide mi ID</Text>
+            <Text style={styles.forgotText}>Olvidé mi ID</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={onNavigateToRegister}>
             <Text style={[styles.forgotText, { marginTop: spacing.sm }]}>
@@ -163,8 +166,8 @@ const styles = StyleSheet.create({
   appName: {
     color: '#FFFFFF',
     fontSize: fontSize.xxl,
-    fontWeight: '900',
-    letterSpacing: 4,
+    fontFamily: 'Poppins_700Bold',
+    letterSpacing: 2,
   },
   appSub: {
     color: colors.textSecondary,
@@ -190,6 +193,12 @@ const styles = StyleSheet.create({
     fontSize: fontSize.md,
     color: colors.textPrimary,
     backgroundColor: colors.bgDark,
+    fontFamily: 'Poppins_400Regular',
+    shadowColor: '#FFFFFF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 6,
   },
   errorText: {
     color: colors.error,
@@ -209,14 +218,15 @@ const styles = StyleSheet.create({
   buttonText: {
     color: '#FFFFFF',
     fontSize: fontSize.md,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     letterSpacing: 1,
   },
   forgotText: {
-    color: colors.purpleLight,
+    color: '#FFFFFF',
     fontSize: fontSize.sm,
     textAlign: 'center',
     marginTop: spacing.sm,
+    fontFamily: 'Poppins_400Regular',
   },
   inputRow: {
     flexDirection: 'row',
@@ -226,12 +236,18 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: colors.bgDark,
     paddingHorizontal: spacing.lg,
+    shadowColor: '#FFFFFF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 6,
   },
   inputFlex: {
     flex: 1,
     padding: spacing.md,
     fontSize: fontSize.md,
     color: colors.textPrimary,
+    fontFamily: 'Poppins_400Regular',
   },
   eyeBtn: {
     padding: spacing.sm,

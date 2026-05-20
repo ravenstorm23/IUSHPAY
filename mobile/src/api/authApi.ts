@@ -72,12 +72,10 @@ async function realLogin(email: string, password: string): Promise<LoginResponse
 
 async function realGetWallet(userId: string): Promise<WalletResponse> {
   const token = useSessionStore.getState().token;
-  
-  // Retry hasta 3 veces con espera de 2 segundos entre intentos
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       console.log(`Wallet intento ${attempt}`);
-      const res = await client.get(`/api/wallet/${userId}`, {
+      const res = await client.get('/api/wallet/balance', {
         headers: { Authorization: `Bearer ${token}` }
       });
       return res.data;
@@ -91,6 +89,32 @@ async function realGetWallet(userId: string): Promise<WalletResponse> {
     }
   }
   throw new Error('No se pudo obtener el saldo');
+}
+
+export async function rechargeWallet(amount: number): Promise<string> {
+  const token = useSessionStore.getState().token;
+  const res = await client.post('/api/wallet/recharge',
+    { amount },
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  // El backend devuelve texto plano
+  return typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
+}
+
+export async function getBalance(): Promise<number> {
+  const token = useSessionStore.getState().token;
+  const res = await client.get('/api/wallet/balance', {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  return res.data?.balance ?? res.data ?? 0;
+}
+
+export async function getHistory(): Promise<any[]> {
+  const token = useSessionStore.getState().token;
+  const res = await client.get('/api/wallet/history', {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  return Array.isArray(res.data) ? res.data : [];
 }
 
 // ─── Exports ──────────────────────────────────────────────

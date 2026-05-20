@@ -90,22 +90,30 @@ async function mockValidateQR(token: string): Promise<ValidateQRResponse> {
 // ─── Funciones reales (se activan con USE_MOCK = false) ───
 
 async function realGenerateQR(userId: string): Promise<GenerateQRResponse> {
-  // GET /api/access/qr/{userId}
-  const res = await client.get(`/api/access/qr/${userId}`);
-  // P1 devuelve el JWT como string directo
-  const token = typeof res.data === 'string' ? res.data : res.data;
-  return { token };
+  console.log('Llamando QR endpoint:', `/api/access/qr/${userId}`);
+  try {
+    const res = await client.get(`/api/access/qr`);
+    console.log('QR response status:', res.status);
+    console.log('QR response data:', JSON.stringify(res.data));
+    return { token: typeof res.data === 'string' ? res.data : JSON.stringify(res.data) };
+  } catch (err: any) {
+    console.log('QR error message:', err?.message);
+    console.log('QR error status:', err?.response?.status);
+    console.log('QR error data:', JSON.stringify(err?.response?.data));
+    throw err;
+  }
 }
 
 async function realValidateQR(token: string): Promise<ValidateQRResponse> {
   try {
-    // POST /api/access/validate
-    const body: ValidateQRRequest = {
+    const body = {
       token,
-      method: 'QR',
-      fee: 0, // ← P3 define la tarifa; por ahora 0 para la demo
+      method: 0,
+      fee: 3800,
     };
+    console.log('Validando QR con body:', JSON.stringify(body));
     const res = await client.post('/api/access/validate', body);
+    console.log('Validate response:', JSON.stringify(res.data));
     const data = res.data as { authorized: boolean; remainingBalance: number };
     return {
       valid: true,
@@ -113,6 +121,8 @@ async function realValidateQR(token: string): Promise<ValidateQRResponse> {
       remainingBalance: data.remainingBalance,
     };
   } catch (err: any) {
+    console.log('Validate error status:', err?.response?.status);
+    console.log('Validate error data:', JSON.stringify(err?.response?.data));
     const message: string = err?.response?.data?.message ?? '';
     if (message.toLowerCase().includes('inválido') || message.toLowerCase().includes('invalid')) {
       return { valid: false, reason: 'invalid' };
