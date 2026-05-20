@@ -14,6 +14,20 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
 builder.Services.AddControllers();
 
+builder.Services.AddCors(options =>
+{
+	options.AddPolicy("AllowVercel",
+		policy =>
+		{
+			policy.WithOrigins(
+				"https://iushpay.vercel.app"
+			)
+			.AllowAnyHeader()
+			.AllowAnyMethod()
+			.AllowCredentials();
+		});
+});
+
 builder.Services.AddResponseCompression(options =>
 {
 	options.EnableForHttps = true;
@@ -60,6 +74,7 @@ builder.Services.AddSwaggerGen(c =>
 var app = builder.Build();
 
 app.UseResponseCompression();
+app.UseCors("AllowVercel");
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
