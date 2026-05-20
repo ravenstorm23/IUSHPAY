@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getHistory } from '../api/authApi';
 import { colors, spacing, fontSize, radius } from '../theme';
 
 interface Props {
@@ -11,80 +12,63 @@ interface Props {
 
 type FilterType = 'ALL' | 'PARKING' | 'TOP-UPS';
 
-const TRANSACTIONS = [
-  {
-    id: '1',
-    date: 'Oct 12',
-    month: 'Octubre 2026',
-    title: 'Garaje Norte',
-    sub: 'Pase diario - 4h 20m',
-    amount: -4000,
-    type: 'PARKING',
-  },
-  {
-    id: '2',
-    date: 'Oct 10',
-    month: 'Octubre 2026',
-    title: 'Recarga Billetera',
-    sub: 'PSE',
-    amount: 20000,
-    type: 'TOP-UPS',
-  },
-  {
-    id: '3',
-    date: 'Oct 08',
-    month: 'Octubre 2026',
-    title: 'Laboratorio de Ciencias',
-    sub: 'Tarifa por hora - 6h 00m',
-    amount: -6500,
-    type: 'PARKING',
-  },
-  {
-    id: '4',
-    date: 'Oct 05',
-    month: 'Octubre 2026',
-    title: 'Puerta Sur',
-    sub: 'Parqueo especial',
-    amount: -4000,
-    type: 'PARKING',
-  },
-  {
-    id: '5',
-    date: 'Sep 28',
-    month: 'Septiembre 2026',
-    title: 'Biblioteca Principal',
-    sub: 'Tarifa nocturna',
-    amount: -12000,
-    type: 'PARKING',
-  },
-  {
-    id: '6',
-    date: 'Sep 20',
-    month: 'Septiembre 2026',
-    title: 'Recarga Billetera',
-    sub: 'PSE',
-    amount: 50000,
-    type: 'TOP-UPS',
-  },
-];
+type Transaction = {
+  id: string;
+  amount: number;
+  type: string;
+  status: string;
+  date: string;
+};
 
 export default function HistoryScreen({ onBack }: Props) {
   const [filter, setFilter] = useState<FilterType>('ALL');
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
   const insets = useSafeAreaInsets();
 
-  const filtered = TRANSACTIONS.filter(t =>
-    filter === 'ALL' ? true : t.type === filter
-  );
+  useEffect(() => {
+    loadHistory();
+  }, []);
 
-  const grouped = filtered.reduce((acc, t) => {
-    if (!acc[t.month]) acc[t.month] = [];
-    acc[t.month].push(t);
-    return acc;
-  }, {} as Record<string, typeof TRANSACTIONS>);
+  const loadHistory = async () => {
+    setLoading(true);
+    try {
+      const data = await getHistory();
+      setTransactions(data);
+    } catch (err) {
+      console.log('History error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filtered = transactions.filter(t => {
+    if (filter === 'ALL') return true;
+    if (filter === 'TOP-UPS') return t.type === 'Credit';
+    if (filter === 'PARKING') return t.type === 'Debit';
+    return true;
+  });
+
+  const formatDate = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('es-CO', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
+
+  const formatAmount = (amount: number, type: string) => {
+    const formatted = amount.toLocaleString('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0,
+    });
+    return type === 'Credit' ? `+${formatted}` : `-${formatted}`;
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={onBack} style={styles.backBtn}>
           <Text style={styles.backText}>← Volver</Text>
@@ -107,49 +91,54 @@ export default function HistoryScreen({ onBack }: Props) {
         ))}
       </View>
 
-      <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}
-        showsVerticalScrollIndicator={false}
-      >
-        {Object.entries(grouped).map(([month, transactions]) => (
-          <View key={month} style={styles.group}>
-            <Text style={styles.monthLabel}>{month}</Text>
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Cargando historial...</Text>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 80 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {filtered.length === 0 ? (
+            <View style={styles.center}>
+              <Text style={styles.emptyText}>No hay transacciones</Text>
+            </View>
+          ) : (
             <View style={styles.groupCard}>
-              {transactions.map((t, index) => (
+              {filtered.map((t, index) => (
                 <View key={t.id}>
                   {index > 0 && <View style={styles.divider} />}
                   <View style={styles.transactionRow}>
                     <View style={[
                       styles.transactionIcon,
-                      t.amount > 0 ? styles.iconTopUp : styles.iconParking
+                      t.type === 'Credit' ? styles.iconTopUp : styles.iconParking
                     ]}>
                       <Text style={styles.transactionIconText}>
-                        {t.amount > 0 ? '+' : 'P'}
+                        {t.type === 'Credit' ? '+' : 'P'}
                       </Text>
                     </View>
                     <View style={styles.transactionInfo}>
-                      <Text style={styles.transactionTitle}>{t.title}</Text>
-                      <Text style={styles.transactionSub}>{t.sub}</Text>
-                      <Text style={styles.transactionDate}>{t.date}</Text>
+                      <Text style={styles.transactionTitle}>
+                        {t.type === 'Credit' ? 'Recarga Billetera' : 'Cobro Parqueadero'}
+                      </Text>
+                      <Text style={styles.transactionSub}>{t.status}</Text>
+                      <Text style={styles.transactionDate}>{formatDate(t.date)}</Text>
                     </View>
                     <Text style={[
                       styles.transactionAmount,
-                      t.amount > 0 ? styles.amountPositive : styles.amountNegative
+                      t.type === 'Credit' ? styles.amountPositive : styles.amountNegative
                     ]}>
-                      {t.amount > 0 ? '+' : ''}
-                      {t.amount.toLocaleString('es-CO', {
-                        style: 'currency',
-                        currency: 'COP',
-                        minimumFractionDigits: 0,
-                      })}
+                      {formatAmount(t.amount, t.type)}
                     </Text>
                   </View>
                 </View>
               ))}
             </View>
-          </View>
-        ))}
-      </ScrollView>
+          )}
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 }
@@ -167,14 +156,14 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   backText: {
-    color: colors.purpleLight,
+    color: '#9CA3AF',
     fontSize: fontSize.md,
-    fontWeight: '600',
+    fontFamily: 'Poppins_600SemiBold',
   },
   title: {
     color: colors.textPrimary,
     fontSize: fontSize.xxl,
-    fontWeight: '900',
+    fontFamily: 'Poppins_900Black',
   },
   filters: {
     flexDirection: 'row',
@@ -190,13 +179,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   filterBtnActive: {
-    backgroundColor: colors.purple,
-    borderColor: colors.purple,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   filterText: {
     color: colors.textSecondary,
     fontSize: fontSize.xs,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     letterSpacing: 1,
   },
   filterTextActive: {
@@ -204,15 +193,24 @@ const styles = StyleSheet.create({
   },
   scroll: {
     padding: spacing.lg,
-    gap: spacing.lg,
   },
-  group: {
-    gap: spacing.sm,
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xxl,
+    gap: spacing.md,
   },
-  monthLabel: {
-    color: colors.textPrimary,
+  loadingText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    fontFamily: 'Poppins_400Regular',
+  },
+  emptyText: {
+    color: colors.textMuted,
     fontSize: fontSize.md,
-    fontWeight: '700',
+    textAlign: 'center',
+    fontFamily: 'Poppins_400Regular',
   },
   groupCard: {
     backgroundColor: '#FFFFFF',
@@ -245,8 +243,8 @@ const styles = StyleSheet.create({
   },
   transactionIconText: {
     fontSize: fontSize.md,
-    fontWeight: '700',
-    color: colors.purple,
+    fontFamily: 'Poppins_700Bold',
+    color: colors.primary,
   },
   transactionInfo: {
     flex: 1,
@@ -254,20 +252,22 @@ const styles = StyleSheet.create({
   },
   transactionTitle: {
     fontSize: fontSize.sm,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
     color: '#111827',
   },
   transactionSub: {
     fontSize: fontSize.xs,
     color: '#6B7280',
+    fontFamily: 'Poppins_400Regular',
   },
   transactionDate: {
     fontSize: fontSize.xs,
     color: '#9CA3AF',
+    fontFamily: 'Poppins_400Regular',
   },
   transactionAmount: {
     fontSize: fontSize.sm,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
   },
   amountPositive: {
     color: colors.success,

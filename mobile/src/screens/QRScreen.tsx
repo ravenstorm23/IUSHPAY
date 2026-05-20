@@ -13,6 +13,8 @@ export default function QRScreen({ onBack }: Props) {
   const { userId } = useSessionStore();
   const insets = useSafeAreaInsets();
 
+  console.log('QRScreen userId:', userId);
+
   if (!userId) return null;
 
   return (
@@ -56,18 +58,19 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   backText: {
-    color: colors.purpleLight,
+    color: '#9CA3AF',
     fontSize: fontSize.md,
-    fontWeight: '600',
+    fontFamily: 'Poppins_600SemiBold',
   },
   title: {
     color: colors.textPrimary,
     fontSize: fontSize.xl,
-    fontWeight: '700',
+    fontFamily: 'Poppins_700Bold',
   },
   subtitle: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,
+    fontFamily: 'Poppins_400Regular',
   },
   content: {
     flex: 1,
@@ -88,5 +91,6 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     lineHeight: 20,
     textAlign: 'center',
+    fontFamily: 'Poppins_400Regular',
   },
 });

@@ -62,3 +62,14 @@ export const fontSize = {
   xxl:  32,
   xxxl: 48,
 };
+
+export const fonts = {
+  regular:   'Poppins_400Regular',
+  semibold:  'Poppins_600SemiBold',
+  bold:      'Poppins_700Bold',
+  black:     'Poppins_900Black',
+};
+
+export const defaultTextStyle = {
+  fontFamily: 'Poppins_400Regular',
+};

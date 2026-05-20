@@ -8,6 +8,7 @@ import WalletScreen from './src/screens/WalletScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
 import { useSessionStore } from './src/store/useSessionStore';
 import RegisterScreen from './src/screens/RegisterScreen';
+import { useFonts, Poppins_400Regular, Poppins_600SemiBold, Poppins_700Bold, Poppins_900Black } from '@expo-google-fonts/poppins';
 
 type Screen = 'login' | 'register' | 'home' | 'qr' | 'wallet' | 'history';
 
@@ -68,6 +69,15 @@ function AppContent() {
 }
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    Poppins_400Regular,
+    Poppins_600SemiBold,
+    Poppins_700Bold,
+    Poppins_900Black,
+  });
+
+  if (!fontsLoaded) return null;
+
   return (
     <SafeAreaProvider>
       <AppContent />
