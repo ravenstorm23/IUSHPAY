@@ -13,9 +13,10 @@ interface Props {
   onNavigateToQR: () => void;
   onNavigateToWallet: () => void;
   onNavigateToHistory: () => void;
+  onLogout: () => void;
 }
 
-export default function DashboardScreen({ onNavigateToQR, onNavigateToWallet, onNavigateToHistory }: Props) {
+export default function DashboardScreen({ onNavigateToQR, onNavigateToWallet, onNavigateToHistory, onLogout }: Props) {
   const { userName, balance, setBalance } = useSessionStore();
   const insets = useSafeAreaInsets();
   const [lastTransaction, setLastTransaction] = useState<any>(null);
@@ -46,10 +47,13 @@ export default function DashboardScreen({ onNavigateToQR, onNavigateToWallet, on
               {userName?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
             </Text>
           </View>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.headerLabel}>Bienvenido</Text>
             <Text style={styles.headerName}>{userName}</Text>
           </View>
+          <TouchableOpacity onPress={onLogout} style={styles.logoutBtn}>
+            <Ionicons name="log-out-outline" size={24} color="rgba(255,255,255,0.8)" />
+          </TouchableOpacity>
         </View>
         <Text style={styles.balanceLabel}>SALDO ACTUAL</Text>
         <Text style={styles.balanceAmount}>{balanceFormatted}</Text>
@@ -321,5 +325,8 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     lineHeight: 20,
     fontFamily: 'Poppins_400Regular',
+  },
+  logoutBtn: {
+    padding: spacing.sm,
   },
 });

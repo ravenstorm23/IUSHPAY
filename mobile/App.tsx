@@ -49,6 +49,10 @@ function AppContent() {
         onNavigateToQR={() => setScreen('qr')}
         onNavigateToWallet={() => setScreen('wallet')}
         onNavigateToHistory={() => setScreen('history')}
+        onLogout={() => {
+          useSessionStore.getState().clearSession();
+          setScreen('login');
+        }}
       />
     );
   }
