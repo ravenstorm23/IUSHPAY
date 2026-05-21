@@ -243,7 +243,6 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 6,
     width: '100%',
-    overflow: 'hidden',
   },
   inputFlex: {
     flex: 1,
@@ -251,6 +250,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.md,
     color: colors.textPrimary,
     fontFamily: 'Poppins_400Regular',
+    minWidth: 0,
   },
   eyeBtn: {
     padding: spacing.sm,
