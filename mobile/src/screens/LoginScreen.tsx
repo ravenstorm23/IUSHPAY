@@ -183,6 +183,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     paddingTop: spacing.xxl,
     gap: spacing.md,
+    width: '100%',
   },
   input: {
     borderWidth: 1.5,
@@ -241,6 +242,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 6,
     elevation: 6,
+    width: '100%',
+    overflow: 'hidden',
   },
   inputFlex: {
     flex: 1,
