@@ -19,7 +19,8 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToRegister }: Pr
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false)
+  const [showPassword, setShowPassword] = useState(false);
+  const [forgotVisible, setForgotVisible] = useState(false);
   const [error, setError] = useState('');
   const { setSession, setBalance } = useSessionStore();
 
@@ -120,9 +121,15 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToRegister }: Pr
             }
           </TouchableOpacity>
 
-          <TouchableOpacity>
-            <Text style={styles.forgotText}>Olvidé mi ID</Text>
+          <TouchableOpacity onPress={() => setForgotVisible(true)}>
+            <Text style={styles.forgotText}>Olvide mi ID</Text>
           </TouchableOpacity>
+
+          {forgotVisible && (
+            <Text style={styles.forgotMessage}>
+              Contacta al administrador del sistema para recuperar tu acceso.
+            </Text>
+          )}
           <TouchableOpacity onPress={onNavigateToRegister}>
             <Text style={[styles.forgotText, { marginTop: spacing.sm }]}>
               No tengo cuenta → Registrarme
@@ -259,5 +266,11 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     color: colors.textSecondary,
     fontWeight: '700',
+  },
+  forgotMessage: {
+    color: colors.warning,
+    fontSize: fontSize.xs,
+    textAlign: 'center',
+    fontFamily: 'Poppins_400Regular',
   },
 });
