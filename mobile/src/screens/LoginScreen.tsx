@@ -117,7 +117,7 @@ export default function LoginScreen({ onLoginSuccess, onNavigateToRegister }: Pr
           >
             {loading
               ? <ActivityIndicator color="#FFF" />
-              : <Text style={styles.buttonText}>INICIAR SESION  →</Text>
+              : <Text style={styles.buttonText}>INICIAR SESION</Text>
             }
           </TouchableOpacity>
 

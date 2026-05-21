@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   backText: {
-    color: colors.purpleLight,
+    color: '#9CA3AF',
     fontSize: fontSize.md,
     fontFamily: 'Poppins_600SemiBold',
   },
